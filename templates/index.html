@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GroceryLog</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; background: #f5f5f5; }
+        h1 { color: #2c7a2c; }
+        form { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        input { padding: 6px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+        button { background: #2c7a2c; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin-top: 10px; }
+        button:hover { background: #1e5c1e; }
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; }
+        th { background: #2c7a2c; color: white; padding: 10px; }
+        td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; }
+        .total { background: white; padding: 15px 20px; border-radius: 8px; margin-top: 10px; font-size: 1.1em; }
+        .chart-box { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+    <h1>🛒 My Grocery Log</h1>
+
+    <!-- Form -->
+    <form action="/add" method="POST">
+        <label>Store name:</label>
+        <input type="text" name="store"><br>
+
+        <label>Amount (€):</label>
+        <input type="number" step="0.01" name="amount"><br>
+
+        <label>Date:</label>
+        <input type="date" name="date"><br>
+
+        <button type="submit">💾 Save Entry</button>
+    </form>
+
+    <!-- Chart -->
+    <div class="chart-box">
+        <h2>📊 Spending by Store</h2>
+        <canvas id="myChart"></canvas>
+    </div>
+
+    <!-- Table -->
+    <h2>📋 My Purchases</h2>
+    <table>
+        <tr>
+            <th>Date</th>
+            <th>Store</th>
+            <th>Amount</th>
+        </tr>
+        {% for purchase in purchases %}
+        <tr>
+            <td>{{ purchase[2] }}</td>
+            <td>{{ purchase[0] }}</td>
+            <td>€ {{ "%.2f"|format(purchase[1]) }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <div class="total">
+        💰 <strong>Total spent: € {{ "%.2f"|format(purchases | sum(attribute=1)) }}</strong>
+    </div>
+
+    <!-- Chart Script -->
+    <script>
+        const stores = {{ purchases | map(attribute=0) | list | tojson }};
+        const amounts = {{ purchases | map(attribute=1) | list | tojson }};
+
+        // Group by store
+        const totals = {};
+        stores.forEach((store, i) => {
+            totals[store] = (totals[store] || 0) + amounts[i];
+        });
+
+        new Chart(document.getElementById("myChart"), {
+            type: "bar",
+            data: {
+                labels: Object.keys(totals),
+                datasets: [{
+                    label: "Total Spent (€)",
+                    data: Object.values(totals),
+                    backgroundColor: ["#2c7a2c", "#4caf50", "#81c784", "#a5d6a7", "#c8e6c9"],
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    </script>
+
+</body>
+</html>
